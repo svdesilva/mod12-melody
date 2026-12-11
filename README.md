@@ -25,10 +25,12 @@ An interval vector counts how many times each **interval class** (1…6 semitone
 
 ---
 
-## License
-
-MIT.
-
 ## Normal form and prime form
 
 The CLI also prints the set's **normal form** (its most compact rotation) and **prime form** (the most compact of the set and its inversion, moved to start on 0), following Rahn's convention. Major and minor triads both reduce to (037); the all-interval tetrachord is (0146). `t` and `e` stand for 10 and 11. Run `npm test` for the checks.
+
+---
+
+## License
+
+MIT.
