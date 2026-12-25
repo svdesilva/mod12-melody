@@ -71,6 +71,32 @@ Symmetries: T0, T4I (12 distinct forms under Tn/TnI)
 
 ---
 
+## Twelve-tone rows
+
+`row` takes all twelve pitch classes in order and prints the **twelve-tone matrix**: the 48 forms of the row, with P forms left to right, I forms top to bottom, R forms right to left and RI forms bottom to top. Labels are transpositions of the row as given, so the first line is P0 and the first column I0.
+
+```text
+$ npm run start -- row 4 5 7 1 6 3 8 2 11 0 9 10
+Twelve-tone row P0: 4 5 7 1 6 3 8 2 11 0 9 10  (E F G C# F# D# G# D B C A A#)
+Intervals between successive notes: 1 2 6 5 9 5 6 9 1 9 1
+Trichords: (013) (025) (036) (013)
+Tetrachords: (0236) (0146) (0123)
+Hexachords: (012346) (012346)  (same set class)
+Derived row: no
+
+         I0   I1   I3   I9   I2  I11   I4  I10   I7   I8   I5   I6
+  P0 |    4    5    7    1    6    3    8    2   11    0    9   10  | R0
+ P11 |    3    4    6    0    5    2    7    1   10   11    8    9  | R11
+  P9 |    1    2    4   10    3    0    5   11    8    9    6    7  | R9
+...
+  P6 |   10   11    1    7    0    9    2    8    5    6    3    4  | R6
+        RI0  RI1  RI3  RI9  RI2 RI11  RI4 RI10  RI7  RI8  RI5  RI6
+```
+
+That is the row of Schoenberg's Suite for Piano Op. 25, which opens and closes with the tritone E–B♭ and ends on the B-A-C-H tetrachord. Above the matrix come the ordered intervals between successive notes (an **all-interval row** such as Berg's Lyric Suite row, `5 4 0 9 7 2 8 1 3 6 t e`, uses each of the eleven once) and the set classes of the trichords, tetrachords and hexachords. A **derived row** builds every segment of one size from a single set class: Webern's Op. 24 Concerto row, `11 10 2 3 7 6 8 4 5 0 1 9`, is four (014) trichords. `rowForm(row, "RI", 7)`, `matrix(row)`, `intervals(row)` and `segments(row, 3)` are exported from `src/row.ts`.
+
+---
+
 ## License
 
 MIT.

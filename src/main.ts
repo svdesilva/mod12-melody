@@ -11,6 +11,7 @@ import {
   transformations,
   zPartners,
 } from "./pcset.js";
+import { derivedFrom, formatMatrix, intervals, isAllInterval, parseRow, segments } from "./row.js";
 
 const braces = (set: PcSet): string => `{ ${set.join(", ")} }`;
 
@@ -35,8 +36,35 @@ const printRelation = (from: PcSet, to: PcSet): void => {
   console.log(lines.join("\n"));
 };
 
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+/** `row <12 pitch classes>`: the twelve-tone matrix and a few facts about the row. */
+const printRow = (raw: string): void => {
+  const row = parseRow(raw);
+  const classes = (size: number): string => segments(row, size).map((s) => label(primeForm(s))).join(" ");
+  const derived = derivedFrom(row);
+  const lines = [
+    `Twelve-tone row P0: ${row.join(" ")}  (${row.map((pc) => NOTE_NAMES[pc]).join(" ")})`,
+    `Intervals between successive notes: ${intervals(row).join(" ")}${isAllInterval(row) ? "  (all-interval row)" : ""}`,
+    `Trichords: ${classes(3)}`,
+    `Tetrachords: ${classes(4)}`,
+    `Hexachords: ${classes(6)}${new Set(segments(row, 6).map((s) => label(primeForm(s)))).size === 1 ? "  (same set class)" : ""}`,
+    `Derived row: ${derived.length > 0 ? `yes, every ${derived.map((n) => ({ 2: "dyad", 3: "trichord", 4: "tetrachord" })[n]).join(" and every ")} is in one set class` : "no"}`,
+    "",
+    formatMatrix(row),
+    "",
+    "Read P forms left to right, I forms top to bottom, R forms right to left and RI forms bottom to top.",
+    "Labels are transpositions of the row as given (P0 is the first line, I0 the first column).",
+  ];
+  console.log(lines.join("\n"));
+};
+
 const main = (): void => {
   const args = process.argv.slice(2);
+  if (args[0] === "row") {
+    printRow(args.slice(1).join(" "));
+    return;
+  }
   const toAt = args.indexOf("--to");
   if (toAt >= 0) {
     printRelation(parseSet(args.slice(0, toAt).join(" ")), parseSet(args.slice(toAt + 1).join(" ")));
@@ -60,6 +88,7 @@ const main = (): void => {
     "  npm run start -- 0 1 4 6      (an all-interval tetrachord, Z-related to 0 1 3 7)",
     "  npm run start -- 0 3 6 9      (diminished seventh chord PCs)",
     "  npm run start -- 0 4 7 --to 0 3 7   (C major to C minor: T7I)",
+    "  npm run start -- row 4 5 7 1 6 3 8 2 11 0 9 10   (Schoenberg Op. 25: the twelve-tone matrix)",
   ];
   console.log(lines.join("\n"));
 };
