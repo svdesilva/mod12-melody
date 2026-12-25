@@ -13,6 +13,7 @@ import {
 } from "./pcset.js";
 import { derivedFrom, formatMatrix, intervals, isAllInterval, parseRow, segments } from "./row.js";
 import { describeComplementing, describeHexachord, describeLevels, hexachordCombinatoriality, rowCombinatoriality } from "./combinatoriality.js";
+import { describeSimilarity, similarity } from "./similarity.js";
 
 const braces = (set: PcSet): string => `{ ${set.join(", ")} }`;
 
@@ -34,6 +35,12 @@ const printRelation = (from: PcSet, to: PcSet): void => {
     "",
     "Tn adds n to every pitch class; TnI maps x to n - x (inversion, then transposition by n).",
   ];
+  console.log(lines.join("\n"));
+};
+
+/** `<set> --compare <set>`: how alike two set classes are, by interval vector and shared subsets. */
+const printSimilarity = (a: PcSet, b: PcSet): void => {
+  const lines = [`Similarity of ${braces(a)} and ${braces(b)}`, ...describeSimilarity(similarity(a, b))];
   console.log(lines.join("\n"));
 };
 
@@ -68,6 +75,11 @@ const main = (): void => {
     printRow(args.slice(1).join(" "));
     return;
   }
+  const compareAt = args.indexOf("--compare");
+  if (compareAt >= 0) {
+    printSimilarity(parseSet(args.slice(0, compareAt).join(" ")), parseSet(args.slice(compareAt + 1).join(" ")));
+    return;
+  }
   const toAt = args.indexOf("--to");
   if (toAt >= 0) {
     printRelation(parseSet(args.slice(0, toAt).join(" ")), parseSet(args.slice(toAt + 1).join(" ")));
@@ -94,6 +106,7 @@ const main = (): void => {
     "  npm run start -- 0 1 4 6      (an all-interval tetrachord, Z-related to 0 1 3 7)",
     "  npm run start -- 0 3 6 9      (diminished seventh chord PCs)",
     "  npm run start -- 0 4 7 --to 0 3 7   (C major to C minor: T7I)",
+    "  npm run start -- 0 1 2 4 --compare 0 1 3 4   (Forte's R1: maximally similar tetrachords)",
     "  npm run start -- 0 1 4 5 8 9    (the hexatonic hexachord: all-combinatorial)",
     "  npm run start -- row 4 5 7 1 6 3 8 2 11 0 9 10   (Schoenberg Op. 25: the twelve-tone matrix)",
     "  npm run start -- row 10 5 0 11 9 6 1 3 7 8 2 4   (Schoenberg Op. 33a: combinatorial with I5)",

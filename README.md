@@ -71,6 +71,29 @@ Symmetries: T0, T4I (12 distinct forms under Tn/TnI)
 
 ---
 
+## Similarity relations
+
+How alike are two set classes that are not related by Tn or TnI? `--compare` answers with the classic measures, all computed from the interval vectors and the shared subsets:
+
+```text
+$ npm run start -- 0 1 2 4 --compare 0 1 3 4
+Similarity of { 0, 1, 2, 4 } and { 0, 1, 3, 4 }
+Prime forms: (0124) and (0134)
+Interval vectors: <2, 2, 1, 1, 0, 0> and <2, 1, 2, 1, 0, 0>
+Equal entries: ic1, ic4, ic5, ic6
+Forte: R1 (four entries equal, the other two interchanged: maximum similarity); Rp (common trichords: (013), (014))
+Morris SIM: 2 (sum of differences), ASIM: 0.167 (0 = same vector, 1 = nothing in common)
+Isaacson IcVSIM: 0.577 (standard deviation of the difference vector; 0 = same vector)
+```
+
+- **Forte's R0, R1, R2** (*The Structure of Atonal Music*, 1973) compare the interval vectors of two sets of the same size: R1 when four entries agree and the other two are interchanged (4-2 and 4-3 above), R2 when four agree and the other two are not (4-2 and 4-4, `0 1 2 5`), R0 when no entry agrees (4-2 and 4-13, `0 1 3 6`). **Rp** holds when the sets share a set class one note smaller; the common classes are listed.
+- **Morris's SIM** is the sum of the absolute differences of the two vectors and **ASIM** divides it by the number of intervals in both sets, so it runs from 0 to 1 and works across cardinalities.
+- **Isaacson's IcVSIM** is the standard deviation of the difference vector, which rewards differences that are spread evenly over the six interval classes.
+
+Z-related sets, which share a vector, score 0 on every vector measure; (012) against (048) scores the maximum ASIM of 1. `forteRelation`, `rpCommonSubsets`, `subsetClasses`, `sim`, `asim`, `icvsim` and `similarity(a, b)` are exported from `src/similarity.ts`.
+
+---
+
 ## Twelve-tone rows
 
 `row` takes all twelve pitch classes in order and prints the **twelve-tone matrix**: the 48 forms of the row, with P forms left to right, I forms top to bottom, R forms right to left and RI forms bottom to top. Labels are transpositions of the row as given, so the first line is P0 and the first column I0.
