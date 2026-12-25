@@ -49,6 +49,28 @@ Z-related to: (0137)
 
 ---
 
+## Transpositions, inversions and symmetry
+
+Two sets are in the same set class when some **Tn** (add n to every pitch class) or **TnI** (x ↦ n − x) carries one onto the other. `--to` names those operations:
+
+```text
+$ npm run start -- 0 4 7 --to 0 3 7
+From { 0, 4, 7 } to { 0, 3, 7 }
+Mapped by: T7I
+```
+
+C major to C minor is T7I, to A minor T4I, to E minor T11I: the neo-Riemannian P, R and L moves, starting from C major. Sets in different classes, including Z-related ones, report that no operation works.
+
+Every analysis also lists the set's **symmetries**, the operations that map it onto itself. A set with *s* symmetries has 24 / *s* distinct forms, which is why there are 12 diatonic collections but only 3 diminished seventh chords:
+
+```text
+$ npm run start -- 0 2 4 5 7 9 11
+...
+Symmetries: T0, T4I (12 distinct forms under Tn/TnI)
+```
+
+---
+
 ## License
 
 MIT.
