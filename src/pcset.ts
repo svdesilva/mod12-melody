@@ -1,4 +1,4 @@
-/** Pitch-class set theory: interval vectors, inversion, normal form and prime form. */
+/** Pitch-class set theory: interval vectors, inversion, normal form, prime form and Z-relations. */
 
 export type PcSet = number[];
 
@@ -74,6 +74,55 @@ export const primeForm = (set: PcSet): PcSet => {
     if (a[i]! !== b[i]!) return a[i]! < b[i]! ? a : b;
   }
   return a;
+};
+
+/** The pitch classes not in the set (its literal complement), sorted. */
+export const complement = (set: PcSet): PcSet => {
+  const present = new Set(set.map((pc) => mod(pc, 12)));
+  return Array.from({ length: 12 }, (_, pc) => pc).filter((pc) => !present.has(pc));
+};
+
+const compareSets = (a: PcSet, b: PcSet): number => {
+  if (a.length !== b.length) return a.length - b.length;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return a[i]! - b[i]!;
+  return 0;
+};
+
+let catalogue: PcSet[] | undefined;
+
+/** Every set class (Tn/TnI-equivalence class) as a prime form, ordered by size then contents. */
+const allSetClasses = (): PcSet[] => {
+  if (catalogue) return catalogue;
+  const seen = new Map<string, PcSet>();
+  // Walk all 4096 subsets of the twelve pitch classes and keep one prime form per class.
+  for (let mask = 0; mask < 1 << 12; mask += 1) {
+    const set = Array.from({ length: 12 }, (_, pc) => pc).filter((pc) => mask & (1 << pc));
+    const prime = set.length === 0 ? [] : primeForm(set);
+    seen.set(prime.join(","), prime);
+  }
+  catalogue = [...seen.values()].sort(compareSets);
+  return catalogue;
+};
+
+/** The set classes with exactly `cardinality` pitch classes, as prime forms (6 dyads, 12 trichords, ...). */
+export const setClasses = (cardinality: number): PcSet[] => {
+  if (!Number.isInteger(cardinality) || cardinality < 0 || cardinality > 12) {
+    throw new Error("Cardinality must be an integer from 0 to 12.");
+  }
+  return allSetClasses().filter((p) => p.length === cardinality);
+};
+
+/**
+ * Z-related set classes: different prime forms with exactly the same interval vector, such
+ * as (0146) and (0137), the two all-interval tetrachords. Returns their prime forms, or an
+ * empty list when the set's interval vector is unique.
+ */
+export const zPartners = (set: PcSet): PcSet[] => {
+  const prime = primeForm(set);
+  const vector = intervalVector(prime).join(",");
+  return setClasses(prime.length).filter(
+    (p) => compareSets(p, prime) !== 0 && intervalVector(p).join(",") === vector,
+  );
 };
 
 export const label = (set: PcSet): string => `(${set.map((pc) => (pc === 10 ? "t" : pc === 11 ? "e" : String(pc))).join("")})`;
