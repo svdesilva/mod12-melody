@@ -1,14 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  apply,
   complement,
   intervalVector,
   invert,
   label,
   normalForm,
+  operationName,
   parseSet,
   primeForm,
   setClasses,
+  symmetries,
+  transformations,
   transpose,
   zPartners,
 } from "../src/pcset.js";
@@ -108,4 +112,63 @@ test("complement", () => {
   assert.deepEqual(complement([0, 2, 4, 5, 7, 9, 11]), [1, 3, 6, 8, 10]);
   assert.deepEqual(complement([]), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   assert.deepEqual(complement([12, 13]), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+});
+
+const names = (ops: { n: number; inverted: boolean }[]): string[] => ops.map(operationName);
+
+test("triad relations: parallel, relative, leading-tone exchange, dominant", () => {
+  const cMajor = [0, 4, 7];
+  assert.deepEqual(names(transformations(cMajor, [0, 3, 7])), ["T7I"]); // C minor (P)
+  assert.deepEqual(names(transformations(cMajor, [9, 0, 4])), ["T4I"]); // A minor (R)
+  assert.deepEqual(names(transformations(cMajor, [4, 7, 11])), ["T11I"]); // E minor (L)
+  assert.deepEqual(names(transformations(cMajor, [7, 11, 2])), ["T7"]); // G major
+  // Order and octave do not matter.
+  assert.deepEqual(names(transformations([7, 4, 12], [14, 19, 11])), ["T7"]);
+});
+
+test("sets in different set classes are not related", () => {
+  assert.deepEqual(transformations([0, 4, 7], [0, 1, 2]), []);
+  assert.deepEqual(transformations([0, 4, 7], [0, 4, 7, 10]), []);
+  // Z-related sets share an interval vector but no Tn/TnI.
+  assert.deepEqual(transformations([0, 1, 4, 6], [0, 1, 3, 7]), []);
+});
+
+test("every Tn and TnI is found, and maps the set where it claims to", () => {
+  const set = [0, 1, 3, 7];
+  for (let n = 0; n < 12; n++) {
+    assert.ok(names(transformations(set, transpose(set, n))).includes(`T${n}`));
+    assert.ok(names(transformations(set, invert(set, n))).includes(`T${n}I`));
+  }
+  for (const op of transformations([2, 6, 9], [0, 3, 7])) assert.deepEqual(apply([2, 6, 9], op), [0, 3, 7]);
+});
+
+test("symmetries of familiar collections", () => {
+  const cases: [string, number[], string[]][] = [
+    ["major triad", [0, 4, 7], ["T0"]],
+    ["diatonic", [0, 2, 4, 5, 7, 9, 11], ["T0", "T4I"]],
+    ["augmented triad", [0, 4, 8], ["T0", "T4", "T8", "T0I", "T4I", "T8I"]],
+    ["diminished seventh", [0, 3, 6, 9], ["T0", "T3", "T6", "T9", "T0I", "T3I", "T6I", "T9I"]],
+    ["octatonic", [0, 1, 3, 4, 6, 7, 9, 10], ["T0", "T3", "T6", "T9", "T1I", "T4I", "T7I", "T10I"]],
+  ];
+  for (const [name, set, want] of cases) assert.deepEqual(names(symmetries(set)), want, name);
+});
+
+test("symmetry count times distinct forms is always 24", () => {
+  // 24 forms of a major/minor triad, 12 diatonic collections, 3 diminished sevenths, 2 whole-tone scales.
+  const forms = (set: number[]): number => 24 / symmetries(set).length;
+  assert.equal(forms([0, 4, 7]), 24);
+  assert.equal(forms([0, 2, 4, 5, 7, 9, 11]), 12);
+  assert.equal(forms([0, 3, 6, 9]), 3);
+  assert.equal(forms([0, 2, 4, 6, 8, 10]), 2);
+  assert.equal(forms([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), 1);
+  for (let n = 1; n <= 12; n++) {
+    for (const prime of setClasses(n)) {
+      const distinct = new Set<string>();
+      for (let k = 0; k < 12; k++) {
+        distinct.add(transpose(prime, k).sort((a, b) => a - b).join(","));
+        distinct.add(invert(prime, k).join(","));
+      }
+      assert.equal(distinct.size * symmetries(prime).length, 24, label(prime));
+    }
+  }
 });

@@ -1,4 +1,4 @@
-/** Pitch-class set theory: interval vectors, inversion, normal form, prime form and Z-relations. */
+/** Pitch-class set theory: interval vectors, inversion, normal form, prime form, Z-relations and Tn/TnI. */
 
 export type PcSet = number[];
 
@@ -124,5 +124,39 @@ export const zPartners = (set: PcSet): PcSet[] => {
     (p) => compareSets(p, prime) !== 0 && intervalVector(p).join(",") === vector,
   );
 };
+
+/** A transposition Tn (x -> x + n) or an inversion TnI (x -> n - x), both mod 12. */
+export interface Operation {
+  n: number;
+  inverted: boolean;
+}
+
+export const operationName = (op: Operation): string => `T${op.n}${op.inverted ? "I" : ""}`;
+
+export const apply = (set: PcSet, op: Operation): PcSet =>
+  op.inverted ? invert(set, op.n) : Array.from(new Set(transpose(set, op.n))).sort((a, b) => a - b);
+
+/**
+ * Every Tn and TnI that maps set `a` onto set `b` (as unordered pitch-class sets), transpositions
+ * first. Empty when the sets are in different set classes. C major to C minor is T7I; C major to
+ * A minor is T4I.
+ */
+export const transformations = (a: PcSet, b: PcSet): Operation[] => {
+  const target = Array.from(new Set(b.map((pc) => mod(pc, 12)))).sort((x, y) => x - y).join(",");
+  const out: Operation[] = [];
+  for (const inverted of [false, true]) {
+    for (let n = 0; n < 12; n += 1) {
+      if (apply(a, { n, inverted }).join(",") === target) out.push({ n, inverted });
+    }
+  }
+  return out;
+};
+
+/**
+ * The operations that map a set onto itself (always including T0). A set with s symmetries has
+ * 24 / s distinct forms: 24 for a major triad, 12 for the diatonic scale, 3 for a diminished
+ * seventh chord.
+ */
+export const symmetries = (set: PcSet): Operation[] => transformations(set, set);
 
 export const label = (set: PcSet): string => `(${set.map((pc) => (pc === 10 ? "t" : pc === 11 ? "e" : String(pc))).join("")})`;
