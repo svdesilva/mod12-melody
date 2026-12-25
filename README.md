@@ -31,6 +31,24 @@ The CLI also prints the set's **normal form** (its most compact rotation) and **
 
 ---
 
+## Z-relations
+
+Two sets are **Z-related** when they have the same interval vector but are not transpositions or inversions of each other. The CLI names any Z-partner of the input by searching all 224 set classes (every one of the 4096 subsets of the twelve pitch classes, reduced to prime form):
+
+```text
+$ npm run start -- 0 1 4 6
+Pitch-class set: { 0, 1, 4, 6 }
+Cardinality: 4
+Normal form: [0, 1, 4, 6]
+Prime form: (0146)
+Interval vector <1..6>: <1, 1, 1, 1, 1, 1>
+Z-related to: (0137)
+```
+
+(0146) and (0137) (Forte's 4-Z15 and 4-Z29) are the two all-interval tetrachords, the smallest Z-pair. There are 23 pairs in all: 1 among tetrachords, 3 among pentachords, 15 among hexachords, 3 among heptachords and 1 among octachords. For hexachords the partner is always the set class of the complement, by Babbitt's hexachord theorem. `setClasses(n)`, `zPartners(set)` and `complement(set)` are exported from `src/pcset.ts`.
+
+---
+
 ## License
 
 MIT.
