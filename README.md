@@ -120,6 +120,27 @@ That is the row of Schoenberg's Suite for Piano Op. 25, which opens and closes w
 
 ---
 
+## Hear the row
+
+`row ... --midi <file>` writes the row as a melody in a Standard MIDI File, ready for a DAW. `--forms` picks which forms to play, one after another, and `--bpm` the tempo:
+
+```bash
+npm run start -- row 4 5 7 1 6 3 8 2 11 0 9 10 --midi op25.mid --forms P0,I0,R0,RI0 --bpm 96
+```
+
+```text
+P0  : E4 F4 G4 C#5 F#5 D#5 G#5 D5 B4 C5 A4 A#4
+I0  : E5 D#5 C#5 G5 D5 F5 C5 F#5 A5 G#5 B5 A#5
+R0  : A#5 A5 C6 B5 D5 G#5 D#5 F#5 C#5 G5 F5 E5
+RI0 : A#5 B5 G#5 A5 F#5 C6 F5 D5 G5 C#5 D#5 E5
+
+Wrote op25.mid: 4 row forms as eighth notes in 3/4 at 96 bpm, 8 bars, 48 notes. Each note is the nearest pitch to the one before (tritones go up), kept between C3 and C6.
+```
+
+A row is pitch classes, so turning it into pitches needs a rule: here the first note sits in the octave of middle C and every later one is the nearest pitch with its class (at most five semitones either way, a tritone going up), folded by an octave if the line leaves C3–C6. Each form carries on from the last note of the one before. Notes are eighth notes, so one row is two bars of 3/4, and the first note of each form is accented. The writer in `src/midi.ts` is a format 0 file built by hand (tempo, time signature, note on/off, variable-length quantities), with `readMidi` to read it back for the tests; `realize(pcs)`, `phrases(row, forms)` and `toMidiFile(phrases, bpm)` are in `src/melody.ts`.
+
+---
+
 ## Hexachordal combinatoriality
 
 Two row forms are **combinatorial** when their first hexachords together make an aggregate, all twelve pitch classes, so they can be played against each other without doubling a note (Schoenberg's practice from Op. 29 onwards, named and catalogued by Babbitt). `row` lists the forms that do this with P0, and classifies the hexachord:

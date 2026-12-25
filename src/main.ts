@@ -14,6 +14,8 @@ import {
 import { derivedFrom, formatMatrix, intervals, isAllInterval, parseRow, segments } from "./row.js";
 import { describeComplementing, describeHexachord, describeLevels, hexachordCombinatoriality, rowCombinatoriality } from "./combinatoriality.js";
 import { describeSimilarity, similarity } from "./similarity.js";
+import { NOTE_TICKS, TICKS_PER_QUARTER, formName, parseForm, phrases, pitchName, toMidiFile } from "./melody.js";
+import { writeFileSync } from "node:fs";
 
 const braces = (set: PcSet): string => `{ ${set.join(", ")} }`;
 
@@ -46,8 +48,48 @@ const printSimilarity = (a: PcSet, b: PcSet): void => {
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
+const ROW_USAGE = "Usage: mod12-melody row <12 pitch classes> [--midi <file.mid>] [--forms P0,I5,R0] [--bpm 120]";
+
+/** Split `--midi file --forms P0,I5 --bpm n` off the row's pitch classes. */
+const parseRowArgs = (args: string[]): { raw: string; midi?: string; forms: string[]; bpm: number } => {
+  const pcs: string[] = [];
+  let midi: string | undefined;
+  let forms = ["P0"];
+  let bpm = 120;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i]!;
+    const value = args[i + 1];
+    if (arg === "--midi" && value !== undefined) midi = value;
+    else if (arg === "--forms" && value !== undefined) forms = value.split(",").map((f) => f.trim()).filter(Boolean);
+    else if (arg === "--bpm" && value !== undefined) bpm = Number(value);
+    else if (arg.startsWith("--")) throw new Error(`Bad option: ${arg}\n${ROW_USAGE}`);
+    else {
+      pcs.push(arg);
+      continue;
+    }
+    i += 1;
+  }
+  if (!(bpm > 0) || forms.length === 0) throw new Error(ROW_USAGE);
+  return { raw: pcs.join(" "), midi, forms, bpm };
+};
+
+/** `row ... --midi file`: the chosen forms as a melody, written as a MIDI file. */
+const writeRowMidi = (row: number[], file: string, rawForms: string[], bpm: number): string[] => {
+  const list = phrases(row, rawForms.map(parseForm));
+  writeFileSync(file, toMidiFile(list, bpm));
+  const bars = (list.length * 12 * NOTE_TICKS) / (3 * TICKS_PER_QUARTER);
+  return [
+    "",
+    ...list.map((p) => `${formName(p.form).padEnd(4)}: ${p.pitches.map(pitchName).join(" ")}`),
+    "",
+    `Wrote ${file}: ${list.length} row form${list.length === 1 ? "" : "s"} as eighth notes in 3/4 at ${bpm} bpm, ${bars} bars, ${list.length * 12} notes. ` +
+      "Each note is the nearest pitch to the one before (tritones go up), kept between C3 and C6.",
+  ];
+};
+
 /** `row <12 pitch classes>`: the twelve-tone matrix and a few facts about the row. */
-const printRow = (raw: string): void => {
+const printRow = (args: string[]): void => {
+  const { raw, midi, forms, bpm } = parseRowArgs(args);
   const row = parseRow(raw);
   const classes = (size: number): string => segments(row, size).map((s) => label(primeForm(s))).join(" ");
   const derived = derivedFrom(row);
@@ -66,13 +108,14 @@ const printRow = (raw: string): void => {
     "Read P forms left to right, I forms top to bottom, R forms right to left and RI forms bottom to top.",
     "Labels are transpositions of the row as given (P0 is the first line, I0 the first column).",
   ];
+  if (midi !== undefined) lines.push(...writeRowMidi(row, midi, forms, bpm));
   console.log(lines.join("\n"));
 };
 
 const main = (): void => {
   const args = process.argv.slice(2);
   if (args[0] === "row") {
-    printRow(args.slice(1).join(" "));
+    printRow(args.slice(1));
     return;
   }
   const compareAt = args.indexOf("--compare");
@@ -110,6 +153,7 @@ const main = (): void => {
     "  npm run start -- 0 1 4 5 8 9    (the hexatonic hexachord: all-combinatorial)",
     "  npm run start -- row 4 5 7 1 6 3 8 2 11 0 9 10   (Schoenberg Op. 25: the twelve-tone matrix)",
     "  npm run start -- row 10 5 0 11 9 6 1 3 7 8 2 4   (Schoenberg Op. 33a: combinatorial with I5)",
+    "  npm run start -- row 4 5 7 1 6 3 8 2 11 0 9 10 --midi op25.mid --forms P0,I0,R0,RI0   (hear the row)",
   ];
   console.log(lines.join("\n"));
 };
