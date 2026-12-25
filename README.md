@@ -97,6 +97,32 @@ That is the row of Schoenberg's Suite for Piano Op. 25, which opens and closes w
 
 ---
 
+## Hexachordal combinatoriality
+
+Two row forms are **combinatorial** when their first hexachords together make an aggregate, all twelve pitch classes, so they can be played against each other without doubling a note (Schoenberg's practice from Op. 29 onwards, named and catalogued by Babbitt). `row` lists the forms that do this with P0, and classifies the hexachord:
+
+```text
+$ npm run start -- row 10 5 0 11 9 6 1 3 7 8 2 4
+Twelve-tone row P0: 10 5 0 11 9 6 1 3 7 8 2 4  (A# F C B A F# C# D# G G# D E)
+...
+Combinatorial with: I5, R0 (first hexachords together make an aggregate; R0 always does)
+Hexachord: (012367) is semi-combinatorial (by inversion only)
+```
+
+That is the row of Schoenberg's Op. 33a, the textbook P0/I5 pair. A hexachord is **all-combinatorial** when both some transposition and some inversion map it onto its complement; Babbitt's six are (012345), (023457), (024579), (012678), (014589) and (02468t), of orders 1, 1, 1, 2, 3 and 6 (how many transpositions work). Webern's Op. 24 row is built on the order-3 hexatonic hexachord, Berg's Lyric Suite row on the diatonic one. Of the 50 hexachord classes, 13 more are semi-combinatorial by inversion and one, (013458), by transposition alone.
+
+Any six-note set gets the same verdict in the ordinary analysis, with the operations spelled out as Tn/TnI:
+
+```text
+$ npm run start -- 0 1 4 5 8 9
+...
+Combinatoriality: (014589) is all-combinatorial, order 3 (complement under T2, T6, T10, T3I, T7I, T11I)
+```
+
+`hexachordLevels(set)`, `hexachordCombinatoriality(set)`, `rowCombinatoriality(row)` and `allCombinatorialHexachords()` are exported from `src/combinatoriality.ts`.
+
+---
+
 ## License
 
 MIT.

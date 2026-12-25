@@ -12,6 +12,7 @@ import {
   zPartners,
 } from "./pcset.js";
 import { derivedFrom, formatMatrix, intervals, isAllInterval, parseRow, segments } from "./row.js";
+import { describeComplementing, describeHexachord, describeLevels, hexachordCombinatoriality, rowCombinatoriality } from "./combinatoriality.js";
 
 const braces = (set: PcSet): string => `{ ${set.join(", ")} }`;
 
@@ -50,6 +51,8 @@ const printRow = (raw: string): void => {
     `Tetrachords: ${classes(4)}`,
     `Hexachords: ${classes(6)}${new Set(segments(row, 6).map((s) => label(primeForm(s)))).size === 1 ? "  (same set class)" : ""}`,
     `Derived row: ${derived.length > 0 ? `yes, every ${derived.map((n) => ({ 2: "dyad", 3: "trichord", 4: "tetrachord" })[n]).join(" and every ")} is in one set class` : "no"}`,
+    `Combinatorial with: ${describeLevels(rowCombinatoriality(row))} (first hexachords together make an aggregate; R0 always does)`,
+    `Hexachord: ${describeHexachord(hexachordCombinatoriality(row.slice(0, 6)))}`,
     "",
     formatMatrix(row),
     "",
@@ -81,6 +84,9 @@ const main = (): void => {
     `Z-related to: ${zPartners(set).map(label).join(", ") || "none (no other set class shares this interval vector)"}`,
     `Inversion about 0 as PC axis: { ${invert(set, 0).join(", ")} }`,
     `Symmetries: ${describeSymmetry(set)}`,
+    ...(set.length === 6
+      ? [`Combinatoriality: ${describeHexachord(hexachordCombinatoriality(set))}${describeComplementing(hexachordCombinatoriality(set).levels)}`]
+      : []),
     "",
     "Try:",
     "  npm run start -- 0 4 7        (C major triad pitch classes)",
@@ -88,7 +94,9 @@ const main = (): void => {
     "  npm run start -- 0 1 4 6      (an all-interval tetrachord, Z-related to 0 1 3 7)",
     "  npm run start -- 0 3 6 9      (diminished seventh chord PCs)",
     "  npm run start -- 0 4 7 --to 0 3 7   (C major to C minor: T7I)",
+    "  npm run start -- 0 1 4 5 8 9    (the hexatonic hexachord: all-combinatorial)",
     "  npm run start -- row 4 5 7 1 6 3 8 2 11 0 9 10   (Schoenberg Op. 25: the twelve-tone matrix)",
+    "  npm run start -- row 10 5 0 11 9 6 1 3 7 8 2 4   (Schoenberg Op. 33a: combinatorial with I5)",
   ];
   console.log(lines.join("\n"));
 };
