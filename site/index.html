@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mod-12 melody · pitch-class sets on a clock</title>
+<meta name="description" content="An interactive pitch-class clock. Tap notes or type a set, see its normal form, prime form and interval vector, watch transpositions and inversions move it around the circle, and hear it as a chord and an arpeggio.">
+<meta name="theme-color" content="#13110e">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://mod12-melody.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mod12-melody.netlify.app/">
+<meta property="og:title" content="Mod-12 melody: twelve notes, one circle">
+<meta property="og:description" content="Pitch-class sets on a clock: normal form, prime form, interval vectors, T and I operations you can watch and hear.">
+<meta name="twitter:card" content="summary">
+<link rel="preload" href="fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231a1612%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229.5%22 fill=%22none%22 stroke=%22%23a78bfa%22 stroke-width=%222%22 opacity=%22.5%22/%3E%3Cpath d=%22M16 6.5L24.2 20.8H7.8Z%22 fill=%22%23a78bfa%22/%3E%3C/svg%3E">
+<script src="theme-init.js"></script>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Mod-12 melody","applicationCategory":"EducationalApplication","operatingSystem":"Any (runs in the browser)","offers":{"@type":"Offer","price":"0"},"description":"An interactive pitch-class clock: normal form, prime form, interval vectors, transposition and inversion, with synthesized playback.","url":"https://mod12-melody.netlify.app/","codeRepository":"https://github.com/svdesilva/mod12-melody","author":{"@type":"Person","name":"Sandesh de Silva","url":"https://sandeshdesilva.com"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the clock</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="https://github.com/svdesilva/mod12-melody"><span class="mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1.5 14 12H2Z" fill="currentColor"/></svg></span>mod12-melody</a>
+  <span class="crumb">Pitch-class clock</span>
+  <nav class="links" aria-label="Site">
+    <a class="how-link" href="#how">How it works</a>
+    <a class="gh-link" href="https://github.com/svdesilva/mod12-melody">GitHub</a>
+    <div class="sound" role="group" aria-label="Sound">
+      <button type="button" class="mute" id="mute" aria-pressed="false" aria-label="Mute">
+        <svg class="on" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+        <svg class="off" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <input class="vol" id="volume" type="range" min="0" max="100" step="1" aria-label="Volume">
+    </div>
+    <button type="button" class="theme" id="theme" aria-label="Switch to light mode" title="Light or dark">
+      <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></span>
+      <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg></span>
+    </button>
+  </nav>
+</header>
+
+<main>
+  <section class="intro">
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Pitch-class set theory you can hear</p>
+    <h1>Twelve notes, one <em>circle.</em></h1>
+    <p class="lede">Every chord is a shape on the mod-12 clock. Tap notes or type them, then read the set's normal form, prime form and interval vector, watch a transposition rotate it and an inversion mirror it, and hear the result as a chord or an arpeggio.</p>
+  </section>
+
+  <nav class="presets" aria-label="Example sets">
+    <span class="nav-label">Try a set</span>
+    <div class="chips" id="presets"></div>
+  </nav>
+
+  <div class="layout" id="app">
+    <section class="card spot clock-card" aria-labelledby="clock-h">
+      <h2 class="sr" id="clock-h">Pitch-class clock</h2>
+      <div class="clock" id="clock">
+        <svg class="clock-svg" id="clock-svg" viewBox="-100 -100 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="fill-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" class="g1"/><stop offset="1" class="g2"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring" r="80"/>
+          <g id="ticks"></g>
+          <line class="axis" id="axis" x1="0" y1="-94" x2="0" y2="94" visibility="hidden"/>
+          <polygon class="preview" id="preview"/>
+          <g id="shape" class="shape"><polygon class="poly" id="poly"/><g id="verts"></g></g>
+        </svg>
+        <div class="points" id="points"></div>
+        <div class="center" aria-hidden="true"><span class="center-label" id="center-label">(037)</span><span class="center-sub" id="center-sub">prime form</span></div>
+      </div>
+      <div class="play-row">
+        <button type="button" class="btn primary" id="play-chord"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Play chord <kbd>P</kbd></button>
+        <button type="button" class="btn" id="play-arp">Arpeggio <kbd>A</kbd></button>
+        <button type="button" class="btn" id="clear">Clear</button>
+      </div>
+      <p class="hint center-hint">Tap a note to add or remove it. Arrow keys move around the clock.</p>
+    </section>
+
+    <section class="card spot analysis" aria-labelledby="set-h">
+      <form class="entry" id="entry" autocomplete="off">
+        <label class="label" for="set-input">Pitch classes or note names</label>
+        <div class="entry-row">
+          <input class="field" id="set-input" name="set" spellcheck="false" placeholder="0 4 7  ·  C E G  ·  (0146)" aria-describedby="set-err set-hint">
+          <button class="btn small" type="submit">Set</button>
+        </div>
+        <p class="err" id="set-err" role="alert"></p>
+        <p class="hint" id="set-hint">Integers fold mod 12, so 14 is 2 and −1 is 11. Sharps and flats work: <code>F# Bb</code>. A prime-form label like <code>(02479)</code> works too.</p>
+      </form>
+
+      <div class="summary" aria-live="polite" aria-labelledby="set-h">
+        <p class="kicker" id="set-h">The set</p>
+        <p class="set-line"><span class="set-braces" id="set-text">{ 0, 4, 7 }</span> <span class="set-names" id="set-names">C E G</span></p>
+        <p class="set-class" id="set-class"></p>
+        <dl class="tiles">
+          <div class="tile"><dt>Normal form</dt><dd id="normal">[0, 4, 7]</dd></div>
+          <div class="tile"><dt>Prime form</dt><dd id="prime">(037)</dd></div>
+          <div class="tile"><dt>Interval vector</dt><dd id="vector">&lt;001110&gt;</dd></div>
+          <div class="tile"><dt>Complement</dt><dd id="complement"></dd></div>
+        </dl>
+      </div>
+
+      <figure class="ivec" aria-labelledby="ivec-cap">
+        <figcaption id="ivec-cap"><strong>Interval content</strong><span>How many pairs of notes sit each interval class apart. Transposing never changes it, and neither does inverting.</span></figcaption>
+        <ol class="ivec-bars" id="ivec-bars"></ol>
+      </figure>
+
+      <section class="ops" aria-labelledby="ops-h">
+        <h2 class="h" id="ops-h">Move it</h2>
+        <div class="ops-row">
+          <div class="seg" role="group" aria-label="Operation">
+            <button type="button" class="seg-btn" data-op="T" aria-pressed="true">Transpose T<sub>n</sub></button>
+            <button type="button" class="seg-btn" data-op="I" aria-pressed="false">Invert I<sub>n</sub></button>
+          </div>
+          <div class="stepper" role="group" aria-label="n">
+            <button type="button" class="step" id="n-down" aria-label="Decrease n">−</button>
+            <output class="n-out num" id="n-out" aria-live="off">n = 4</output>
+            <button type="button" class="step" id="n-up" aria-label="Increase n">+</button>
+          </div>
+          <button type="button" class="btn" id="apply">Apply <span id="apply-name">T<sub>4</sub></span></button>
+        </div>
+        <p class="sub" id="op-desc"></p>
+        <p class="sym" id="sym"></p>
+      </section>
+    </section>
+  </div>
+
+  <section class="how" id="how" aria-labelledby="how-h">
+    <h2 class="section-title" id="how-h">How it <em>works</em></h2>
+    <div class="how-grid">
+      <article>
+        <h3>Pitch classes</h3>
+        <p>Octaves don't matter here: every C is pitch class 0, every C♯ is 1, and so on up to B at 11. Arithmetic wraps around at 12, so the notes live on a clock, and a chord is a polygon on it.</p>
+        <p>The <strong>normal form</strong> is the most compact way to write the set going round the clock; the <strong>prime form</strong> is the most compact of the set and its mirror image, moved to start on 0. Major and minor triads share (037).</p>
+      </article>
+      <article>
+        <h3>T<sub>n</sub> and I<sub>n</sub></h3>
+        <p><strong>T<sub>n</sub></strong> adds n to every note: the shape rotates n steps. <strong>I<sub>n</sub></strong> maps each note x to n − x: the shape flips across the dashed axis through n/2.</p>
+        <p>Some shapes land on themselves. A diminished seventh survives T<sub>3</sub>, T<sub>6</sub> and T<sub>9</sub>, which is why there are only three of them.</p>
+      </article>
+      <article>
+        <h3>Interval vectors</h3>
+        <p>Count the distance between every pair of notes, folded so a fifth and a fourth are the same class, and you get six numbers. The all-interval tetrachord (0146) has exactly one of each.</p>
+        <pre class="cli" aria-label="The same analysis from the command line">$ npm run start -- C E G
+Pitch-class set: { 0, 4, 7 }  (C E G)
+Normal form: [0, 4, 7]
+Prime form: (037)
+Interval vector &lt;1..6&gt;: &lt;0, 0, 1, 1, 1, 0&gt;</pre>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <nav class="trio" aria-label="Music math sites">
+    <span class="trio-label">Music math</span>
+    <span class="here" aria-current="page"><i class="c-mod12" aria-hidden="true"></i>mod12-melody</span>
+    <a href="https://polyrhythm-lcm.netlify.app/"><i class="c-poly" aria-hidden="true"></i>polyrhythm-lcm</a>
+    <a href="https://tuning-math.netlify.app/"><i class="c-tuning" aria-hidden="true"></i>tuning-math</a>
+  </nav>
+  <p>Built by <a href="https://sandeshdesilva.com">Sandesh de Silva</a>. Source and CLI on <a href="https://github.com/svdesilva/mod12-melody">GitHub</a>; the page uses the same set-theory code, checked against the library in CI. All sound is synthesized in your browser and mixes with anything else you are playing.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
