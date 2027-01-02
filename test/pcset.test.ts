@@ -8,11 +8,13 @@ import {
   label,
   normalForm,
   operationName,
+  noteNames,
   parseSet,
   primeForm,
   setClasses,
   symmetries,
   transformations,
+  symmetryOperations,
   transpose,
   zPartners,
 } from "../src/pcset.js";
@@ -150,12 +152,12 @@ test("symmetries of familiar collections", () => {
     ["diminished seventh", [0, 3, 6, 9], ["T0", "T3", "T6", "T9", "T0I", "T3I", "T6I", "T9I"]],
     ["octatonic", [0, 1, 3, 4, 6, 7, 9, 10], ["T0", "T3", "T6", "T9", "T1I", "T4I", "T7I", "T10I"]],
   ];
-  for (const [name, set, want] of cases) assert.deepEqual(names(symmetries(set)), want, name);
+  for (const [name, set, want] of cases) assert.deepEqual(names(symmetryOperations(set)), want, name);
 });
 
 test("symmetry count times distinct forms is always 24", () => {
   // 24 forms of a major/minor triad, 12 diatonic collections, 3 diminished sevenths, 2 whole-tone scales.
-  const forms = (set: number[]): number => 24 / symmetries(set).length;
+  const forms = (set: number[]): number => 24 / symmetryOperations(set).length;
   assert.equal(forms([0, 4, 7]), 24);
   assert.equal(forms([0, 2, 4, 5, 7, 9, 11]), 12);
   assert.equal(forms([0, 3, 6, 9]), 3);
@@ -168,7 +170,28 @@ test("symmetry count times distinct forms is always 24", () => {
         distinct.add(transpose(prime, k).sort((a, b) => a - b).join(","));
         distinct.add(invert(prime, k).join(","));
       }
-      assert.equal(distinct.size * symmetries(prime).length, 24, label(prime));
+      assert.equal(distinct.size * symmetryOperations(prime).length, 24, label(prime));
     }
   }
+});
+
+test("note names and prime-form labels parse to pitch classes", () => {
+  assert.deepEqual(parseSet("C E G"), [0, 4, 7]);
+  assert.deepEqual(parseSet("c, eb, g"), [0, 3, 7]);
+  assert.deepEqual(parseSet("F B D# G#"), [3, 5, 8, 11]);
+  assert.deepEqual(parseSet("E♭ B♭ Cb B#"), [0, 3, 10, 11]);
+  assert.deepEqual(parseSet("bb"), [10]);
+  assert.deepEqual(parseSet("(02468t)"), [0, 2, 4, 6, 8, 10]);
+  assert.deepEqual(parseSet("(0e)"), [0, 11]);
+  assert.throws(() => parseSet("H"), /Not a pitch class/);
+  assert.throws(() => parseSet("()"));
+});
+
+test("note names, complement and symmetries", () => {
+  assert.deepEqual(noteNames([0, 3, 6, 10]), ["C", "Eb", "F#", "Bb"]);
+  assert.deepEqual(complement([0, 2, 4, 5, 7, 9, 11]), [1, 3, 6, 8, 10]);
+  assert.deepEqual(symmetries([0, 3, 6, 9]), { t: [0, 3, 6, 9], i: [0, 3, 6, 9] });
+  assert.deepEqual(symmetries([0, 4, 7]), { t: [0], i: [] });
+  assert.deepEqual(symmetries([0, 4, 7]).i, []);
+  assert.deepEqual(symmetries([0, 2, 7]), { t: [0], i: [2] });
 });

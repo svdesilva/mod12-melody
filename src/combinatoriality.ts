@@ -5,7 +5,7 @@
  * from Op. 29 on; the hexachord of Op. 33a pairs P0 with I5.
  */
 
-import { type PcSet, complement, label, mod, primeForm, setClasses, symmetries, transformations } from "./pcset.js";
+import { type PcSet, complement, label, mod, primeForm, setClasses, symmetryOperations, transformations } from "./pcset.js";
 import { type Form, type Row, checkRow } from "./row.js";
 
 const FORMS: Form[] = ["P", "I", "R", "RI"];
@@ -27,7 +27,7 @@ const checkHexachord = (h: PcSet): PcSet => {
 export const hexachordLevels = (hexachord: PcSet): Levels => {
   const h = checkHexachord(hexachord);
   const toComplement = transformations(h, complement(h));
-  const toSelf = symmetries(h);
+  const toSelf = symmetryOperations(h);
   return {
     P: toComplement.filter((op) => !op.inverted).map((op) => op.n),
     I: toComplement.filter((op) => op.inverted).map((op) => op.n),
