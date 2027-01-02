@@ -4,13 +4,43 @@ export type PcSet = number[];
 
 export const mod = (n: number, m: number): number => ((n % m) + m) % m;
 
+/** Spellings used for display: one name per pitch class, sharps for black keys except Eb, Ab and Bb. */
+export const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
+
+const LETTERS: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+
+/**
+ * One pitch class from an integer ("4", "-5", "16") or a note name ("E", "Bb", "f#", "E♭").
+ * Note names are case-insensitive; `#`/`♯` raise and `b`/`♭` lower by a semitone each.
+ */
+export const parsePc = (token: string): number => {
+  if (/^[+-]?\d+$/.test(token)) return mod(Number(token), 12);
+  const m = /^([a-gA-G])([#♯b♭]*)$/.exec(token);
+  if (!m) throw new Error(`Not a pitch class or note name: ${token}`);
+  let pc = LETTERS[m[1]!.toLowerCase()]!;
+  for (const ch of m[2]!) pc += ch === "#" || ch === "♯" ? 1 : -1;
+  return mod(pc, 12);
+};
+
+const LABEL_DIGITS: Record<string, number> = { t: 10, a: 10, e: 11, b: 11 };
+
+/**
+ * Parse a set from integers and note names separated by spaces or commas ("0 4 7", "C E G",
+ * "C, Eb, G"), or from a prime-form label in parentheses ("(037)", "(02468t)").
+ * Returns the distinct pitch classes, folded mod 12 and sorted.
+ */
 export const parseSet = (raw: string): PcSet => {
-  const pcs = raw
-    .split(/[\s,]+/g)
-    .map((x) => x.trim())
-    .filter(Boolean)
-    .map((x) => Number(x));
-  if (pcs.some((n) => !Number.isInteger(n))) throw new Error("Pitch classes must be integers.");
+  const trimmed = raw.trim();
+  const labelled = /^\(([0-9tTeEaAbB]*)\)$/.exec(trimmed);
+  const pcs = labelled
+    ? Array.from(labelled[1]!, (ch) => (/\d/.test(ch) ? Number(ch) : LABEL_DIGITS[ch.toLowerCase()]!))
+    : trimmed
+        .split(/[\s,]+/g)
+        .filter(Boolean)
+        .map((token) => {
+          if (/^[+-]?\d*\.\d+$/.test(token)) throw new Error("Pitch classes must be integers.");
+          return parsePc(token);
+        });
   const unique = Array.from(new Set(pcs.map((n) => mod(n, 12)))).sort((a, b) => a - b);
   if (unique.length === 0) throw new Error("Provide at least one pitch class, e.g. 0 4 7");
   return unique;
@@ -74,12 +104,6 @@ export const primeForm = (set: PcSet): PcSet => {
     if (a[i]! !== b[i]!) return a[i]! < b[i]! ? a : b;
   }
   return a;
-};
-
-/** The pitch classes not in the set (its literal complement), sorted. */
-export const complement = (set: PcSet): PcSet => {
-  const present = new Set(set.map((pc) => mod(pc, 12)));
-  return Array.from({ length: 12 }, (_, pc) => pc).filter((pc) => !present.has(pc));
 };
 
 const compareSets = (a: PcSet, b: PcSet): number => {
@@ -157,6 +181,32 @@ export const transformations = (a: PcSet, b: PcSet): Operation[] => {
  * 24 / s distinct forms: 24 for a major triad, 12 for the diatonic scale, 3 for a diminished
  * seventh chord.
  */
-export const symmetries = (set: PcSet): Operation[] => transformations(set, set);
+export const symmetryOperations = (set: PcSet): Operation[] => transformations(set, set);
 
 export const label = (set: PcSet): string => `(${set.map((pc) => (pc === 10 ? "t" : pc === 11 ? "e" : String(pc))).join("")})`;
+
+export const noteNames = (set: PcSet): string[] => set.map((pc) => NOTE_NAMES[mod(pc, 12)]!);
+
+/** The pitch classes not in the set, sorted. */
+export const complement = (set: PcSet): PcSet => {
+  const has = new Set(set.map((pc) => mod(pc, 12)));
+  return Array.from({ length: 12 }, (_, pc) => pc).filter((pc) => !has.has(pc));
+};
+
+const sameSet = (a: PcSet, b: PcSet): boolean => {
+  const x = [...new Set(a.map((pc) => mod(pc, 12)))].sort((p, q) => p - q);
+  const y = [...new Set(b.map((pc) => mod(pc, 12)))].sort((p, q) => p - q);
+  return x.length === y.length && x.every((pc, i) => pc === y[i]);
+};
+
+/**
+ * The operations that map the set onto itself: every n with T_n(set) = set and every n with
+ * I_n(set) = set. T_0 is always there; a diminished seventh also has T_3, T_6 and T_9.
+ */
+export const symmetries = (set: PcSet): { t: number[]; i: number[] } => {
+  const ns = Array.from({ length: 12 }, (_, n) => n);
+  return {
+    t: ns.filter((n) => sameSet(transpose(set, n), set)),
+    i: ns.filter((n) => sameSet(invert(set, n), set)),
+  };
+};
