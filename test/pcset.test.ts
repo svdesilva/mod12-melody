@@ -6,9 +6,11 @@ import {
   invert,
   label,
   normalForm,
+  noteNames,
   parseSet,
   primeForm,
   setClasses,
+  symmetries,
   transpose,
   zPartners,
 } from "../src/pcset.js";
@@ -108,4 +110,25 @@ test("complement", () => {
   assert.deepEqual(complement([0, 2, 4, 5, 7, 9, 11]), [1, 3, 6, 8, 10]);
   assert.deepEqual(complement([]), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   assert.deepEqual(complement([12, 13]), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+});
+
+test("note names and prime-form labels parse to pitch classes", () => {
+  assert.deepEqual(parseSet("C E G"), [0, 4, 7]);
+  assert.deepEqual(parseSet("c, eb, g"), [0, 3, 7]);
+  assert.deepEqual(parseSet("F B D# G#"), [3, 5, 8, 11]);
+  assert.deepEqual(parseSet("E♭ B♭ Cb B#"), [0, 3, 10, 11]);
+  assert.deepEqual(parseSet("bb"), [10]);
+  assert.deepEqual(parseSet("(02468t)"), [0, 2, 4, 6, 8, 10]);
+  assert.deepEqual(parseSet("(0e)"), [0, 11]);
+  assert.throws(() => parseSet("H"), /Not a pitch class/);
+  assert.throws(() => parseSet("()"));
+});
+
+test("note names, complement and symmetries", () => {
+  assert.deepEqual(noteNames([0, 3, 6, 10]), ["C", "Eb", "F#", "Bb"]);
+  assert.deepEqual(complement([0, 2, 4, 5, 7, 9, 11]), [1, 3, 6, 8, 10]);
+  assert.deepEqual(symmetries([0, 3, 6, 9]), { t: [0, 3, 6, 9], i: [0, 3, 6, 9] });
+  assert.deepEqual(symmetries([0, 4, 7]), { t: [0], i: [] });
+  assert.deepEqual(symmetries([0, 4, 7]).i, []);
+  assert.deepEqual(symmetries([0, 2, 7]), { t: [0], i: [2] });
 });
